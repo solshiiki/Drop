@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DROP — посылка для друга</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#080a0f;--card:#151923;--line:#292f3c;--text:#f7f8fc;--muted:#949bad;--a:#7c3aed;--b:#ec4899;--ok:#34d399;--gold:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -15%,#38205d 0,#080a0f 44%);color:var(--text);font:16px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}.app{max-width:520px;margin:auto;padding:18px 15px 40px}.top{display:flex;justify-content:space-between;align-items:center}.logo{font-size:20px;font-weight:950;letter-spacing:.02em}.pill{font-size:11px;color:#c9cee0;border:1px solid #ffffff16;background:#ffffff08;padding:6px 9px;border-radius:999px}
+h1{font-size:37px;line-height:1;margin:18px 0 10px}.sub{color:var(--muted);margin-bottom:20px}.card{background:linear-gradient(145deg,#171b27,#10131b);border:1px solid var(--line);border-radius:24px;padding:19px;margin:13px 0;box-shadow:0 18px 70px #0005}.modegrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.mode{border:1px solid var(--line);background:#ffffff07;border-radius:17px;padding:15px;text-align:left;color:var(--text)}.mode b{display:block;font-size:17px;margin-bottom:4px}.mode span{font-size:12px;color:var(--muted)}.mode.active{border-color:#a78bfa;background:#8b5cf61a}.input,.textarea{width:100%;background:#0c0f15;color:var(--text);border:1px solid var(--line);border-radius:15px;padding:13px 14px;font-size:16px;outline:0;margin-top:7px}.textarea{min-height:110px;resize:none}.btn{width:100%;border:0;border-radius:15px;padding:14px 16px;margin-top:11px;color:#fff;font-weight:850;font-size:16px;background:linear-gradient(135deg,var(--a),var(--b));cursor:pointer}.btn.secondary{background:#ffffff09;border:1px solid var(--line)}.btn.gold{background:linear-gradient(135deg,#d97706,#f59e0b)}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:11px;color:#b9a1ff;font-weight:900}.choice{width:100%;text-align:left;background:#ffffff08;color:var(--text);border:1px solid var(--line);border-radius:16px;padding:15px;margin-top:9px;font-size:16px}.choice:hover,.choice.selected{border-color:#a78bfa;background:#8b5cf622}.secret{font-size:25px;line-height:1.18;font-weight:900;margin:15px 0}.locked{font-size:58px;text-align:center;margin:10px}.codebox{font-family:ui-monospace,monospace;letter-spacing:.18em;background:#0c0f15;border:1px dashed #555d72;border-radius:15px;padding:14px;text-align:center;font-weight:900}.hidden{display:none!important}.pop{animation:pop .35s ease}@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}.success{color:var(--ok)}.small{font-size:12px;color:var(--muted);margin-top:10px}.notice{padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:#ffffff07;color:#c7ccda;margin-top:10px;font-size:13px}.danger{color:#ff91ba}.share{display:flex;gap:8px}.share .btn{flex:1}.meter{height:8px;border-radius:9px;background:#ffffff0b;overflow:hidden;margin:14px 0}.meter>i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b));width:0;transition:width .35s}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="top"><div class="logo">DROP</div><div class="pill" id="tg">WEB</div></div>
+
+<section id="home">
+<h1>Оставь кому-нибудь посылку.</h1>
+<div class="sub">Секреты, подставы и мини-игры, которые передаются друг другу обычными ссылками. Без аккаунтов. Без сервера.</div>
+<div class="card">
+<div class="eyebrow">Выбери посылку</div>
+<div class="modegrid">
+<button class="mode active" data-mode="secret" onclick="pickMode('secret')"><b>🔐 Секрет</b><span>Скажи то, что нельзя сказать сразу.</span></button>
+<button class="mode" data-mode="bomb" onclick="pickMode('bomb')"><b>💣 Бомба</b><span>Реши задачу, пока таймер не закончился.</span></button>
+<button class="mode" data-mode="guess" onclick="pickMode('guess')"><b>🧠 Угадай</b><span>Проверь, насколько друг тебя знает.</span></button>
+<button class="mode" data-mode="riddle" onclick="pickMode('riddle')"><b>🧩 Загадка</b><span>Заставь друга взломать твой вопрос.</span></button>
+</div>
+</div>
+<div class="card">
+<div class="eyebrow">Твоя посылка</div>
+<label>Твоё имя</label><input id="from" class="input" maxlength="24" placeholder="Например, Саша">
+<div id="secretForm">
+<label>Что ты хочешь сказать?</label><textarea id="message" class="textarea" maxlength="280" placeholder="Напиши секретное сообщение..."></textarea>
+
+</div>
+<div id="guessForm" class="hidden">
+<label>Вопрос</label><input id="question" class="input" maxlength="120" placeholder="Что я выберу?">
+<label>Вариант А</label><input id="a" class="input" maxlength="80" placeholder="...">
+<label>Вариант Б</label><input id="b" class="input" maxlength="80" placeholder="...">
+<label>Правильный для тебя вариант</label>
+<div class="share"><button class="btn secondary" onclick="setAnswer('A')">А</button><button class="btn secondary" onclick="setAnswer('B')">Б</button></div>
+</div>
+<div id="riddleForm" class="hidden">
+<label>Твоя загадка</label><textarea id="riddle" class="textarea" maxlength="240" placeholder="Например: Что всегда идёт, но никогда не приходит?"></textarea>
+<label>Ответ</label><input id="riddleAnswer" class="input" maxlength="80" placeholder="время">
+</div>
+<div id="bombForm" class="hidden">
+<label>Задание для получателя</label><input id="bombTask" class="input" maxlength="120" placeholder="Реши 17 × 6">
+<label>Правильный ответ</label><input id="bombAnswer" class="input" maxlength="80" placeholder="102">
+<label>Время</label>
+<select id="bombTime" class="input"><option value="20">20 секунд</option><option value="40" selected>40 секунд</option><option value="60">60 секунд</option></select>
+</div>
+<div id="passwordCommon" class="hidden"><label>Пароль посылки</label><input id="password2" class="input" type="password" maxlength="80" placeholder="Пароль"></div>
+<button class="btn" onclick="createDrop()">✨ Создать DROP</button>
+</div>
+</section>
+
+<section id="created" class="hidden">
+<div class="card pop">
+<div class="eyebrow">DROP готов</div>
+<div class="secret">Теперь передай его человеку.</div>
+<div class="codebox" id="dropCode"></div>
+<div class="small">Содержимое зашифровано AES-GCM. Сервер не используется.</div><div class="notice" id="dropHint">Пароль передаётся отдельно.</div>
+<div class="share"><button class="btn" onclick="shareDrop()">📤 Отправить</button><button class="btn secondary" onclick="copyDrop()">🔗 Копировать</button></div>
+<button class="btn secondary" onclick="openDrop()">👀 Посмотреть как получатель</button>
+</div>
+</section>
+
+<section id="receive" class="hidden">
+<div class="card pop">
+<div class="eyebrow" id="receiveEyebrow">Тебе кое-что оставили</div>
+<div id="receiveBody"></div>
+</div>
+</section>
+
+<section id="result" class="hidden">
+<div class="card pop">
+<div class="eyebrow">Результат</div>
+<div id="resultBody"></div>
+<button class="btn" onclick="location.href=location.pathname">✨ Создать свой DROP</button>
+</div>
+</section>
+</div>
+
+<script>
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();document.getElementById('tg').textContent='TELEGRAM'}
+let mode='secret',answer=null,currentToken=null,timer=null;
+
+const riddles=[
+['Что становится мокрым, пока сушит?','полотенце'],
+['Что имеет города, но не имеет домов; леса, но не имеет деревьев?','карта'],
+['Что можно сломать, даже не прикасаясь?','обещание'],
+['Что всегда идёт, но никогда не приходит?','время']
+];
+
+function pickMode(m){mode=m;document.querySelectorAll('.mode').forEach(x=>x.classList.toggle('active',x.dataset.mode===m));['secretForm','guessForm','riddleForm','bombForm'].forEach(x=>document.getElementById(x).classList.add('hidden'));document.getElementById(m+'Form').classList.remove('hidden');document.getElementById('passwordCommon').classList.remove('hidden')}
+function setAnswer(x){answer=x;document.querySelectorAll('#guessForm .btn').forEach((b,i)=>b.classList.toggle('selected',(i===0?'A':'B')===x))}
+const te=new TextEncoder(),td=new TextDecoder();
+function b64u(bytes){let s='';bytes.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')}
+function ub64u(s){s=s.replaceAll('-','+').replaceAll('_','/');while(s.length%4)s+='=';const raw=atob(s);return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+async function deriveKey(password,salt){const base=await crypto.subtle.importKey('raw',te.encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encryptDrop(obj,password){
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const key=await deriveKey(password,salt);
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(obj))));
+ return b64u(new Uint8Array([...salt,...iv,...ct]));
+}
+async function decryptDrop(token,password){
+ try{
+  const raw=ub64u(token);if(raw.length<29)throw new Error('bad');
+  const salt=raw.slice(0,16),iv=raw.slice(16,28),ct=raw.slice(28);
+  const key=await deriveKey(password,salt);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);
+  return JSON.parse(td.decode(pt));
+ }catch(e){return null}
+}
+function getParam(){return new URLSearchParams(location.search).get('drop')}
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function clean(s){return String(s||'').trim()}
+async function createDrop(){
+ const from=clean(document.getElementById('from').value)||'Кто-то';
+ const password=clean(document.getElementById('password2').value);
+ if(password.length<6)return alert('Придумай пароль минимум из 6 символов. Передай его получателю отдельно от ссылки.');
+ let d={v:2,id:crypto.randomUUID(),mode,from,created:Date.now()};
+ if(mode==='secret'){d.message=clean(document.getElementById('message').value);if(!d.message)return alert('Напиши сообщение.')}
+ if(mode==='guess'){d.question=clean(document.getElementById('question').value);d.a=clean(document.getElementById('a').value);d.b=clean(document.getElementById('b').value);d.answer=answer;if(!d.question||!d.a||!d.b||!answer)return alert('Заполни вопрос, оба варианта и правильный для тебя ответ.')}
+ if(mode==='riddle'){d.riddle=clean(document.getElementById('riddle').value);d.answer=clean(document.getElementById('riddleAnswer').value);if(!d.riddle||!d.answer)return alert('Нужны загадка и ответ.')}
+ if(mode==='bomb'){d.task=clean(document.getElementById('bombTask').value);d.answer=clean(document.getElementById('bombAnswer').value);d.seconds=+document.getElementById('bombTime').value;if(!d.task||!d.answer)return alert('Заполни задание и ответ.')}
+ currentToken=await encryptDrop(d,password);
+ document.getElementById('dropCode').textContent=currentToken.slice(0,10)+'…'+currentToken.slice(-8);
+ document.getElementById('dropHint').textContent='Пароль нужен получателю. Передай его отдельным сообщением или лично.';
+ hide('home');show('created');
+}function shareDrop(){
+ const url=location.origin+location.pathname+'?drop='+currentToken;
+ const text='Тебе оставили DROP 👀 Открой.';
+ if(tg?.openTelegramLink){tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text))}
+ else if(navigator.share)navigator.share({title:'DROP',text,url});else copyDrop()
+}
+async function copyDrop(){const url=location.origin+location.pathname+'?drop='+currentToken;try{await navigator.clipboard.writeText(url);alert('Ссылка скопирована.')}catch(e){prompt('Скопируй ссылку:',url)}}
+function openDrop(){location.href=location.pathname+'?drop='+currentToken}
+function show(id){document.getElementById(id).classList.remove('hidden')}
+function hide(id){document.getElementById(id).classList.add('hidden')}
+
+async function receiveEncrypted(t){
+ hide('home');hide('created');hide('result');show('receive');currentToken=t;
+ document.getElementById('receiveEyebrow').textContent='Тебе оставили зашифрованный DROP';
+ document.getElementById('receiveBody').innerHTML=`<div class="locked">🔐</div><div class="secret">Кто-то оставил тебе зашифрованную посылку.</div><div class="sub">Пароль должен быть передан тебе отдельно от ссылки.</div><input id="unlockPassword" class="input" type="password" placeholder="Введи пароль"><button class="btn" onclick="unlockDrop()">🔓 Открыть</button><div id="unlockError" class="small danger"></div>`;
+}
+async function unlockDrop(){
+ const p=clean(document.getElementById('unlockPassword').value),d=await decryptDrop(currentToken,p);
+ if(!d){document.getElementById('unlockError').textContent='Неверный пароль или повреждённая ссылка.';return}
+ stateDrop=d;receiveDecrypted(d);
+}
+let stateDrop=null;
+function receiveDecrypted(d){
+ document.getElementById('receiveEyebrow').textContent=d.from+' оставил тебе DROP';
+ const body=document.getElementById('receiveBody');
+ if(d.mode==='secret'){
+   body.innerHTML=`<div class="secret">💌 ${esc(d.message)}</div><div class="success">Ты открыл DROP.</div><button class="btn" onclick="makeReply()">💬 Теперь твоя очередь</button>`;
+ } else if(d.mode==='guess'){
+   body.innerHTML=`<div class="secret">${esc(d.question)}</div><button class="choice" onclick="answerGuess('A')">🅰️ ${esc(d.a)}</button><button class="choice" onclick="answerGuess('B')">🅱️ ${esc(d.b)}</button>`;
+ } else if(d.mode==='riddle'){
+   body.innerHTML=`<div class="secret">🧩 ${esc(d.riddle)}</div><input id="rAnswer" class="input" placeholder="Твой ответ"><button class="btn" onclick="answerRiddle()">Ответить</button>`;
+ } else {
+   body.innerHTML=`<div class="secret">💣 ${esc(d.task)}</div><div class="timer" id="bombTimer" style="font-size:40px;text-align:center"></div><input id="bAnswer" class="input" placeholder="Ответ"><button class="btn gold" onclick="answerBomb()">Обезвредить</button>`;
+   startBomb(d);
+ }
+}function revealSecret(){const d=stateDrop;document.getElementById('receiveBody').innerHTML=`<div class="secret">💌 ${esc(d.message)}</div><div class="success">Ты открыл DROP.</div><button class="btn" onclick="makeReply()">💬 Теперь твоя очередь</button>`}
+function answerGuess(x){const d=stateDrop;const ok=x===d.answer;showResultCard(ok,ok?'🎯 Ты угадал!':'😂 Мимо!','Ты выбрал '+(x==='A'?d.a:d.b)+'. '+(ok?'Ты действительно хорошо знаешь этого человека.':'Похоже, пора изучать его получше.'))}
+function answerRiddle(){const d=stateDrop,a=clean(document.getElementById('rAnswer').value).toLowerCase(),ok=a===d.answer.toLowerCase();showResultCard(ok,ok?'🧠 Взломано!':'🔒 Не угадал.',ok?'Ты разгадал загадку.':'Правильный ответ: '+d.answer)}
+function startBomb(d){let s=d.seconds;clearInterval(timer);const t=()=>{document.getElementById('bombTimer').textContent='💣 '+s+'с';if(s<=0){clearInterval(timer);document.getElementById('bAnswer').disabled=true;showResultCard(false,'💥 БОМБА ВЗОРВАЛАСЬ','Время вышло.')}s--};t();timer=setInterval(t,1000)}
+function answerBomb(){const d=stateDrop,a=clean(document.getElementById('bAnswer').value).toLowerCase(),ok=a===d.answer.toLowerCase();clearInterval(timer);showResultCard(ok,ok?'🧯 Обезврежено!':'💥 Бомба взорвалась!',ok?'Ты успел.':'Правильный ответ был: '+d.answer)}
+function showResultCard(ok,title,text){hide('receive');show('result');document.getElementById('resultBody').innerHTML=`<div class="secret ${ok?'success':'danger'}">${title}</div><div class="sub">${esc(text)}</div><div class="meter"><i style="width:${ok?'100':'28'}%"></i></div><div class="small">${ok?'+100 очков за смелость.':'+0 очков. Но теперь можно отомстить.'}</div><button class="btn" onclick="makeReply()">🔁 Ответить своим DROP</button>`}
+function makeReply(){hide('receive');hide('result');show('home');document.getElementById('from').value='';document.getElementById('message').value='';window.scrollTo(0,0)}
+const incoming=getParam();if(incoming)receiveEncrypted(incoming);
+</script>
+</body>
+</html>
